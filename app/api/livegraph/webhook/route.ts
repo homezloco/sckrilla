@@ -1,5 +1,6 @@
 import { env } from "cloudflare:workers";
 import { appendLedgerLine } from "../../../../lib/admin";
+import { timingSafeEqual } from "../../../../lib/crypto";
 import type { LedgerEntry, LedgerKind } from "../../../../lib/ledger";
 
 export const dynamic = "force-dynamic";
@@ -49,7 +50,7 @@ export async function POST(request: Request): Promise<Response> {
     return Response.json({ error: "webhook not configured" }, { status: 503 });
 
   const given = request.headers.get("x-livegraph-secret") ?? "";
-  if (!given || given !== secret)
+  if (!given || !timingSafeEqual(given, secret))
     return Response.json({ error: "unauthorized" }, { status: 401 });
 
   let body: WebhookBody;
