@@ -37,6 +37,11 @@ import {
   wpReadmeHtml,
   xmlrpcResponse,
 } from "./honeypot-pages";
+import {
+  buildForwardEvent,
+  forwardHoneypotEvent,
+  type HoneypotForwardEnv,
+} from "./honeypot-forward";
 
 type SurfaceKind =
   | "env"
@@ -378,7 +383,7 @@ function isAuthedSession(request: Request): boolean {
   return (request.headers.get("cookie") ?? "").includes("hp_auth=1");
 }
 
-export interface HoneypotEnv {
+export interface HoneypotEnv extends HoneypotForwardEnv {
   ANALYTICS_KV?: HoneypotKv;
 }
 
@@ -396,7 +401,7 @@ export async function handleHoneypot(
   const url = new URL(request.url);
   const path = safeDecode(url.pathname);
   const kv = env.ANALYTICS_KV;
-  const record: RecordFn = (ev) =>
+  const record: RecordFn = (ev) => {
     ctx.waitUntil(
       recordHoneypotHit(kv, request, {
         method: request.method,
@@ -405,6 +410,14 @@ export async function handleHoneypot(
         body: ev.body ?? null,
       }),
     );
+    // Fire-and-forget mirror to the rootwatch federation endpoint —
+    // ctx.waitUntil, own timeout, errors swallowed inside; a rootwatch
+    // outage can never break or delay the trap. No-op unless the
+    // HONEYPOT_FORWARD_* bindings are set.
+    ctx.waitUntil(
+      forwardHoneypotEvent(env, buildForwardEvent(request, match.surface, ev)),
+    );
+  };
 
   switch (match.surface) {
     case "secrets":
