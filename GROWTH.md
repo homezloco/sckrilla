@@ -40,7 +40,7 @@ can't show. never commit secrets — this repo is public.
 - [x] g-0026 verify the betalist listing is live (directory) — acceptance is a growth/ledger/ receipt recording the listing_verify verdict for BetaList and updating directory status — #25
 - [x] g-0027 prepare the alternativeTo submission kit (directory) (ends-needs-human) — done by operator 2026-11-21
 - [x] g-0028 prepare the startup base submission kit (directory) (ends-needs-human) — done by operator 2026-11-22
-- [ ] g-0029 verify the saashub listing is live (directory) — acceptance is a growth/ledger/ receipt recording the listing_verify verdict for SaaSHub once submitted
+- [x] g-0029 verify the saashub listing is live (directory) — acceptance is a growth/ledger/ receipt recording the listing_verify verdict for SaaSHub once submitted — #28
 - [ ] g-0030 first-party funnel + channel-attribution analytics — port the browser.casa pattern per docs/first-party-analytics-spec.md (added in this PR): page_views + funnel_events tables (append-only migration), day-rotating salted visitor hash, utmTags() capture + attributeSource() signup join, set-once acquisition {source,campaign} on the account row so downstream funnel events inherit the channel, rollup gains topSources + funnelBySource, all fire-and-forget/non-fatal — LiveGraph already tags every outbound link (utm_source=<platform>, utm_campaign=<cadence-slug>) so captured rows appear immediately — branch growth/g-0025-funnel-attribution
 
 ## done
