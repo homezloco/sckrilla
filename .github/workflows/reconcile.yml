@@ -19,6 +19,10 @@ jobs:
         env:
           LIVEGRAPH_API_KEY: ${{ secrets.LIVEGRAPH_API_KEY }}
         run: node scripts/reconcile-spend.mjs
+      - name: receipt growth runs into the ledger
+        env:
+          LIVEGRAPH_API_KEY: ${{ secrets.LIVEGRAPH_API_KEY }}
+        run: node scripts/reconcile-runs.mjs
       - name: refresh og card from the books
         run: |
           pip install pillow -q
