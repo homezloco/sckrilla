@@ -64,7 +64,8 @@ export default function AdminPage() {
   });
 
   async function load(k: string) {
-    const res = await fetch(`/api/admin/state?key=${encodeURIComponent(k)}`);
+    // header, not ?key= — the key shouldn't live in urls/history
+    const res = await fetch("/api/admin/state", { headers: { "x-admin-key": k } });
     if (!res.ok) {
       setError(res.status === 401 ? "wrong key" : `load failed: ${res.status}`);
       setState(null);
@@ -73,7 +74,7 @@ export default function AdminPage() {
     setError("");
     const data = (await res.json()) as State;
     setState(data);
-    fetch(`/api/admin/analytics?key=${encodeURIComponent(k)}&days=14`)
+    fetch("/api/admin/analytics?days=14", { headers: { "x-admin-key": k } })
       .then((r) => (r.ok ? r.json() : null))
       .then((a) => setAnalytics(a as Analytics | null))
       .catch(() => {});

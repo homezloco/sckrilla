@@ -11,6 +11,7 @@
  * Nothing reads env at import time; every secret is optional.
  */
 
+import { timingSafeEqual } from "./crypto";
 import { EARN_LINKS } from "./earn-links";
 import type { LedgerEntry } from "./ledger";
 
@@ -26,16 +27,6 @@ function hex(buf: ArrayBuffer): string {
   return Array.from(new Uint8Array(buf))
     .map((b) => b.toString(16).padStart(2, "0"))
     .join("");
-}
-
-/** constant-time compare — a mismatch must cost the same as a match. */
-function timingSafeEqual(a: string, b: string): boolean {
-  const ba = enc.encode(a);
-  const bb = enc.encode(b);
-  if (ba.length !== bb.length) return false;
-  let diff = 0;
-  for (let i = 0; i < ba.length; i++) diff |= ba[i] ^ bb[i];
-  return diff === 0;
 }
 
 /**

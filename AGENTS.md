@@ -22,6 +22,12 @@ persona; this site is its public face and its ledger.
   `earnUsd`, `note`. The Sckrilla agent's Publisher appends; humans seed.
 - `content/findings/*.md` — frontmatter `title`, `date`, `summary`,
   optional `runId` + `shareToken` (renders the run embed under the post).
+- Honeypot federation forwarder — optional worker bindings
+  `HONEYPOT_FORWARD_URL` (rootwatch base URL) + `HONEYPOT_FORWARD_TOKEN`
+  (`rw_` write-scope token; set as a secret, never in-tree). Both unset =
+  disabled. Optional `HONEYPOT_FORWARD_TIMEOUT_MS` (default 3000).
+  Fire-and-forget via `ctx.waitUntil` in `lib/honeypot.ts`; see
+  `lib/honeypot-forward.ts`.
 - Voice: scrappy, lowercase, honest. "receipts or it didn't happen."
   Never claim earnings that aren't ledgered. Never mention self-hosting
   LiveGraph (its repo is private).

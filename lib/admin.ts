@@ -1,3 +1,4 @@
+import { timingSafeEqual } from "./crypto";
 import type { LedgerEntry } from "./ledger";
 import type { ToolEntry } from "./tools";
 
@@ -8,7 +9,7 @@ export function adminKeyOk(request: Request): boolean {
   const url = new URL(request.url);
   const given =
     url.searchParams.get("key") ?? request.headers.get("x-admin-key") ?? "";
-  return given.length > 0 && given === expected;
+  return given.length > 0 && timingSafeEqual(given, expected);
 }
 
 const REPO = "homezloco/sckrilla";
@@ -120,14 +121,24 @@ function writeTools(
 export async function appendLedgerLine(
   line: LedgerEntry,
   commitMessage = "ledger: earn via stripe webhook",
-): Promise<{ ok: boolean; error?: string }> {
+): Promise<{ ok: boolean; error?: string; deduped?: boolean }> {
   const token = process.env.GITHUB_ADMIN_TOKEN;
   if (!token) return { ok: false, error: "GITHUB_ADMIN_TOKEN not set" };
 
   const encoded = JSON.stringify(line);
+  // The KV dedupe in the webhook routes is best-effort — the ledger itself
+  // is the second line of defense: an entry carrying a stripeSessionId
+  // that's already committed was already booked, so refuse to write it
+  // twice. Covers sequential stripe retries when KV misses; the sha check
+  // below still governs the genuinely-concurrent case.
+  const dedupeTag = line.stripeSessionId
+    ? `"stripeSessionId":"${line.stripeSessionId}"`
+    : null;
   for (let attempt = 0; attempt < 2; attempt++) {
     const got = await readContents(token, LEDGER_PATH);
     if ("error" in got) return { ok: false, error: got.error };
+    if (dedupeTag && got.content.includes(dedupeTag))
+      return { ok: true, deduped: true };
     const body = got.content.endsWith("\n")
       ? got.content + encoded + "\n"
       : got.content + "\n" + encoded + "\n";

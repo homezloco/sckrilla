@@ -86,6 +86,11 @@ export async function POST(request: Request): Promise<Response> {
   }
 
   await markProcessed(kv, dedupeKey);
+  if (wrote.deduped) {
+    // the ledger already carries this stripeSessionId — KV missed it
+    console.log(`stripe webhook: ledger dedupe caught retry — ${dedupeKey}`);
+    return Response.json({ ok: true, deduped: true });
+  }
   console.log(`stripe webhook: ledgered — ${outcome.entry.summary}`);
   return Response.json({ ok: true, ledgered: true });
 }
