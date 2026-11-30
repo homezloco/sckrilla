@@ -102,6 +102,8 @@ function matchDecoded(path: string): TrapMatch | null {
   if (/^\/\.env(\.|~|$)/.test(p)) return { surface: "secrets", kind: "env" };
   if (p === "/.env" || p === "/env" || p === "/_environment")
     return { surface: "secrets", kind: "env" };
+  if (/^\/[\w.-]+\.env$/.test(p) || p === "/env.bak" || p === "/env.old")
+    return { surface: "secrets", kind: "env" };
   if (p === "/.git/config") return { surface: "secrets", kind: "git" };
   if (p === "/.git/head") return { surface: "secrets", kind: "git" };
   if (/phpinfo/.test(p) || p.startsWith("/_profiler"))
@@ -120,7 +122,7 @@ function matchDecoded(path: string): TrapMatch | null {
   if (/^\/(backup|dump|db|database)[-_\w]*\.sql(\.gz)?$/.test(p))
     return { surface: "secrets", kind: "backup_sql" };
   if (
-    /^\/(backup|dump|db_backup|database|credentials|secrets|server-status|server-info|info|shell|console_jmx|\.ds_store|id_rsa|\.ssh|\.aws|\.docker|_ignition|_debugbar|telescope|horizon|vendor\/)/.test(
+    /^\/(backup|dump|db_backup|database|credentials|secrets|server-status|server-info|info|shell|console_jmx|\.ds_store|id_rsa|\.ssh|\.aws|\.docker|_ignition|_debugbar|telescope|horizon|vendor\/|service-account\.json|service_account\.json|serviceaccountkey\.json|firebase-adminsdk\.json|firebase-service-account\.json|\.firebaserc|key\.json|key\.pem|server\.key|\.gcloud\/|\.claude|\.cursor|\.codex\/|\.gemini\/|\.windsurfrules|\.continue\/|\.amp\/|mcp\.json|\.anthropic\/|\.config\/openai|\.circleci\/|\.travis\.yml|\.drone\.yml|bitbucket-pipelines\.yml|azure-pipelines\.yml|buildspec\.yml|buildspec\.yaml|jenkinsfile|terraform\.tfstate|\.netlify\/|netlify\.toml|vercel\.json|\.vercel\/|fly\.toml|railway\.toml|serverless\.yml|elmah\.axd|trace\.axd|v1\/secret\/data|nacos\/|litellm\/|flowise\/)/.test(
       p,
     )
   )
