@@ -2,13 +2,25 @@ import { timingSafeEqual } from "./crypto";
 import type { LedgerEntry } from "./ledger";
 import type { ToolEntry } from "./tools";
 
-/** Worker secrets — set via `cf workers secrets update <name>`. */
+/**
+ * Worker secrets — set via `cf workers secrets update <name>`.
+ *
+ * Auth is the `x-admin-key` header ONLY. The `?key=` query fallback was
+ * removed — secrets in URLs leak through referrer headers, browser
+ * history, server logs, and analytics. No consumer used it (the console
+ * at /admin has always sent the header), so it was cut outright rather
+ * than deprecated. A `key` param still arriving means an old bookmark or
+ * a probe — we log it and deny.
+ */
 export function adminKeyOk(request: Request): boolean {
   const expected = process.env.ADMIN_KEY;
   if (!expected) return false;
   const url = new URL(request.url);
-  const given =
-    url.searchParams.get("key") ?? request.headers.get("x-admin-key") ?? "";
+  if (url.searchParams.has("key"))
+    console.warn(
+      `admin auth: ?key= query param ignored (removed — use x-admin-key header): ${url.pathname}`,
+    );
+  const given = request.headers.get("x-admin-key") ?? "";
   return given.length > 0 && timingSafeEqual(given, expected);
 }
 

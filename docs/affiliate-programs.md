@@ -72,6 +72,15 @@ a fine-grained PAT scoped to this one repo is the right token; the repo is
 public, so the blast radius is only "can commit to a public repo" — but
 scope it anyway.
 
+### admin auth: header only
+
+`/api/admin/*` authenticates via the `x-admin-key` header — nothing else.
+the old `?key=` url fallback was removed: secrets in urls leak through
+referrers, browser history, server logs, and analytics. the console at
+/admin has always sent the header, so nothing in-tree broke; if a script
+or bookmark still passes `?key=`, it now gets a 401 and the worker logs a
+warning. move it to the header.
+
 ## verified program pages (2026-11-19 sweep)
 
 the admin console now links straight to signup pages via `affiliate.applyUrl`.
