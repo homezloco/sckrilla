@@ -42,6 +42,11 @@ can't show. never commit secrets — this repo is public.
 - [x] g-0028 prepare the startup base submission kit (directory) (ends-needs-human) — done by operator 2026-11-22
 - [x] g-0029 verify the saashub listing is live (directory) — acceptance is a growth/ledger/ receipt recording the listing_verify verdict for SaaSHub once submitted — #28
 - [x] g-0030 first-party funnel + channel-attribution analytics — port the browser.casa pattern per docs/first-party-analytics-spec.md (added in this PR): page_views + funnel_events tables (append-only migration), day-rotating salted visitor hash, utmTags() capture + attributeSource() signup join, set-once acquisition {source,campaign} on the account row so downstream funnel events inherit the channel, rollup gains topSources + funnelBySource, all fire-and-forget/non-fatal — LiveGraph already tags every outbound link (utm_source=<platform>, utm_campaign=<cadence-slug>) so captured rows appear immediately — branch growth/g-0025-funnel-attribution — #34
+- [ ] g-0031 verify the alternativeTo listing is live (directory) — acceptance is a growth/ledger/ receipt recording the listing_verify verdict for AlternativeTo once submitted
+- [ ] g-0032 verify the startup base listing is live (directory) — acceptance is a growth/ledger/ receipt recording the listing_verify verdict for Startup Base once submitted
+- [ ] g-0033 prepare the devhunt submission kit (directory) — acceptance is a growth/ledger/ receipt and growth/kits/ file containing category tags, product summary, and developer tool bullet points ending in account-creation and posting steps a human still has to do
+- [ ] g-0034 prepare the microlaunch submission kit (directory) — acceptance is a growth/ledger/ receipt and growth/kits/ file containing title, tagline, product description, launch checklist, and manual submission instructions ending in human action required
+- [ ] g-0035 prepare the startupstash submission kit (directory) — acceptance is a growth/ledger/ receipt and growth/kits/ file containing category selection, tool overview, key features, and manual submission instructions for human execution
 
 ## done
 
