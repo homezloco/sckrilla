@@ -10,6 +10,16 @@
  * right trade at this site's traffic.
  */
 
+export interface UtmTags {
+  source?: string;
+  campaign?: string;
+}
+
+export interface Acquisition {
+  source?: string;
+  campaign?: string;
+}
+
 export interface DayStats {
   total: number;
   js: Record<string, number>;
@@ -21,6 +31,7 @@ export interface DayStats {
   dev: Record<string, number>;
   cc: Record<string, number>;
   uniq: Record<string, true>;
+  funnel?: Record<string, Record<string, number>>;
 }
 
 const BOT_RE =
@@ -46,6 +57,66 @@ export function deviceType(ua: string): string {
 
 export function isBot(ua: string, verifiedCategory?: string): boolean {
   return Boolean(verifiedCategory) || BOT_RE.test(ua);
+}
+
+export function normalizeUtm(val: string | null): string | undefined {
+  if (!val) return undefined;
+  const cleaned = val.trim().toLowerCase().replace(/[^a-z0-9._-]/g, "").slice(0, 64);
+  return cleaned.length > 0 ? cleaned : undefined;
+}
+
+export function utmTags(request: Request): UtmTags {
+  try {
+    const url = new URL(request.url);
+    const source = normalizeUtm(url.searchParams.get("utm_source"));
+    const campaign = normalizeUtm(url.searchParams.get("utm_campaign"));
+    return { source, campaign };
+  } catch {
+    return {};
+  }
+}
+
+export function visitorHash(ip: string, ua: string, dateStr: string = day()): string {
+  return fnv(`salt:${ip}:${ua}:${dateStr}`);
+}
+
+const ALLOWED_FUNNEL_EVENTS = new Set(["signup", "checkout", "activated", "credential"]);
+
+export async function recordEvent(
+  kv: KvLike | undefined,
+  event: string,
+  acquisition?: Acquisition,
+): Promise<void> {
+  if (!kv || !ALLOWED_FUNNEL_EVENTS.has(event)) return;
+  try {
+    const key = `stats:${day()}`;
+    const doc: DayStats = JSON.parse(
+      (await kv.get(key)) ??
+        '{"total":0,"js":{},"bot":{},"pv":{},"ref":{},"src":{},"ua":{},"dev":{},"cc":{},"uniq":{}}',
+    );
+    doc.funnel ??= {};
+    doc.funnel[event] ??= {};
+    const srcKey = acquisition?.source ? (acquisition.campaign ? `${acquisition.source}/${acquisition.campaign}` : acquisition.source) : "direct";
+    bump(doc.funnel[event], srcKey);
+    await kv.put(key, JSON.stringify(doc), { expirationTtl: 60 * 60 * 24 * 40 });
+  } catch {
+    /* non-fatal */
+  }
+}
+
+export async function attributeSource(
+  kv: KvLike | undefined,
+  vHash: string,
+): Promise<Acquisition | null> {
+  if (!kv) return null;
+  try {
+    const key = `attr:${day()}:${vHash}`;
+    const raw = await kv.get(key);
+    if (!raw) return null;
+    return JSON.parse(raw) as Acquisition;
+  } catch {
+    return null;
+  }
 }
 
 function day(): string {
@@ -94,7 +165,7 @@ export async function recordHit(
     const reqUrl = new URL(request.url);
     const extRef =
       refHost && refHost !== reqUrl.host ? refHost.slice(0, 80) : "";
-    const utm = (reqUrl.searchParams.get("utm_source") ?? "").slice(0, 60);
+    const utm = utmTags(request);
 
     const key = `stats:${day()}`;
     const doc: DayStats = JSON.parse(
@@ -102,6 +173,7 @@ export async function recordHit(
         '{"total":0,"js":{},"bot":{},"pv":{},"ref":{},"src":{},"ua":{},"dev":{},"cc":{},"uniq":{}}',
     );
     doc.src ??= {};
+
     if (extras.js) {
       // beacon — the JS-ran signal only; the page GET already counted the view
       bump(doc.js, "yes");
@@ -111,8 +183,17 @@ export async function recordHit(
       bump(doc.bot, isBot(ua, cf.verifiedBotCategory) ? "yes" : "no");
       bump(doc.pv, extras.path.slice(0, 120));
       if (extRef) bump(doc.ref, extRef);
-      const source = utm || extRef;
+      const source = utm.source || extRef;
       if (source) bump(doc.src, source);
+
+      const vHash = visitorHash(ip, ua);
+      if (kv && (utm.source || utm.campaign || extRef)) {
+        const acq: Acquisition = {
+          source: utm.source || extRef,
+          campaign: utm.campaign,
+        };
+        kv.put(`attr:${day()}:${vHash}`, JSON.stringify(acq), { expirationTtl: 60 * 60 * 24 * 2 }).catch(() => {});
+      }
       bump(doc.ua, uaFamily(ua));
       bump(doc.dev, deviceType(ua));
       bump(doc.cc, cf.country ?? "??");
