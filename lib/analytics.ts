@@ -166,17 +166,34 @@ export async function recordHit(
     const extRef =
       refHost && refHost !== reqUrl.host ? refHost.slice(0, 80) : "";
     const utm = utmTags(request);
-    const source = utm.source || extRef;
-    if (source) bump(doc.src, source);
 
-    const vHash = visitorHash(ip, ua);
-    if (kv && (utm.source || utm.campaign || extRef)) {
-      const acq: Acquisition = {
-        source: utm.source || extRef,
-        campaign: utm.campaign,
-      };
-      kv.put(`attr:${day()}:${vHash}`, JSON.stringify(acq), { expirationTtl: 60 * 60 * 24 * 2 }).catch(() => {});
-    }
+    const key = `stats:${day()}`;
+    const doc: DayStats = JSON.parse(
+      (await kv.get(key)) ??
+        '{"total":0,"js":{},"bot":{},"pv":{},"ref":{},"src":{},"ua":{},"dev":{},"cc":{},"uniq":{}}',
+    );
+    doc.src ??= {};
+
+    if (extras.js) {
+      // beacon — the JS-ran signal only; the page GET already counted the view
+      bump(doc.js, "yes");
+    } else {
+      doc.total++;
+      bump(doc.js, "no");
+      bump(doc.bot, isBot(ua, cf.verifiedBotCategory) ? "yes" : "no");
+      bump(doc.pv, extras.path.slice(0, 120));
+      if (extRef) bump(doc.ref, extRef);
+      const source = utm.source || extRef;
+      if (source) bump(doc.src, source);
+
+      const vHash = visitorHash(ip, ua);
+      if (kv && (utm.source || utm.campaign || extRef)) {
+        const acq: Acquisition = {
+          source: utm.source || extRef,
+          campaign: utm.campaign,
+        };
+        kv.put(`attr:${day()}:${vHash}`, JSON.stringify(acq), { expirationTtl: 60 * 60 * 24 * 2 }).catch(() => {});
+      }
       bump(doc.ua, uaFamily(ua));
       bump(doc.dev, deviceType(ua));
       bump(doc.cc, cf.country ?? "??");
